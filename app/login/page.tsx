@@ -9,6 +9,9 @@ export default async function Login({ searchParams }: Props) {
     email: "Enter a valid email address.",
     send: "We could not send the email. Please try again shortly.",
     code: "That code did not work. Check it and try again, or request a new one.",
+    "email-provider": "Supabase could not deliver the sign-in email. Configure custom SMTP in Supabase or test with a non-production email provider.",
+    "redirect-url": "The callback URL is not allowed. Add this app's /auth/callback URL to Supabase Authentication redirects.",
+    "rate-limit": "Too many sign-in emails were requested. Wait a few minutes before trying again.",
   };
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6">
