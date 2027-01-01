@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { completeOnboarding } from "@/app/actions";
 
 type Props = { searchParams: Promise<{ error?: string }> };
 
@@ -17,8 +16,10 @@ export default async function Onboarding({ searchParams }: Props) {
       <div className="card">
         <h1 className="text-xl font-semibold">Set up your account</h1>
         <p className="muted mt-1">You will define your rubric next. Nothing is scored until you do.</p>
-        {error && <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Please fill in all required fields and try again.</p>}
-        <form action={completeOnboarding} className="mt-5 space-y-4">
+        {error && <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+          {error === "profile" ? "Your profile could not be saved. Please try again." : error === "failed" ? "The organisation could not be created. Check that the Supabase migrations have been applied." : "Please fill in all required fields and try again."}
+        </p>}
+        <form action="/api/onboarding" method="post" className="mt-5 space-y-4">
           <div>
             <label htmlFor="name" className="label">Your name</label>
             <input id="name" name="name" required className="input" />
