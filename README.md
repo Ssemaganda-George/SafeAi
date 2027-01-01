@@ -242,6 +242,7 @@ Two independent email systems are used:
 
 - **Survey invitations:** sent by the application using SMTP settings
 - **Account confirmation:** sent by Supabase Auth after email/password signup
+- **Password recovery:** sent by Supabase Auth from the Forgot password link
 
 Both require correct configuration for learners to receive an end-to-end invite. Supabase and SMTP providers may enforce rate limits or require domain verification for reliable delivery.
 
