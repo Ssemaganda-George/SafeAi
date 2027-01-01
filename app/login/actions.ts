@@ -6,6 +6,18 @@ import { headers } from "next/headers";
 
 const safeNext = (n: string) => (n.startsWith("/") && !n.startsWith("//") ? n : "/app");
 
+const deployedOrigin = (origin: string | null, configured: string | undefined, vercelUrl: string | undefined) => {
+  if (origin && !origin.includes("localhost") && !origin.includes("127.0.0.1") && !origin.includes("0.0.0.0")) {
+    return origin.replace(/\/$/, "");
+  }
+  const configuredOrigin = configured?.trim().replace(/\/$/, "") ?? "";
+  if (configuredOrigin && !configuredOrigin.includes("localhost") && !configuredOrigin.includes("127.0.0.1")) {
+    return configuredOrigin;
+  }
+  if (vercelUrl) return `https://${vercelUrl.replace(/^https?:\/\//, "")}`;
+  return configuredOrigin || "http://localhost:3000";
+};
+
 export async function sendCode(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const next = safeNext(String(formData.get("next") ?? "/app"));
@@ -15,10 +27,7 @@ export async function sendCode(formData: FormData) {
   const host = headerStore.get("x-forwarded-host") ?? headerStore.get("host");
   const protocol = headerStore.get("x-forwarded-proto") ?? (host?.includes("localhost") ? "http" : "https");
   const requestOrigin = host ? `${protocol}://${host}` : null;
-  const site = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "")
-    ?? (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null)
-    ?? requestOrigin
-    ?? "http://localhost:3000";
+  const site = deployedOrigin(requestOrigin, process.env.NEXT_PUBLIC_SITE_URL, process.env.VERCEL_URL);
   const { error } = await supabase.auth.signInWithOtp({
     email,
     options: { emailRedirectTo: `${site}/auth/callback?next=${encodeURIComponent(next)}` },
