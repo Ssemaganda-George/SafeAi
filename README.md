@@ -1,107 +1,261 @@
-# PearlAI: AI Judgment Platform (Next.js + Supabase)
+# PearlAI
 
-Rubric-first AI-judgment assessment. Individuals and organisations define a rubric, people take
-scenario trials scored against it, and passing earns a publicly verifiable certificate.
+PearlAI is an AI judgment assessment platform built with Next.js and Supabase. Organisations create and publish rubrics, invite learners, run scenario-based assessments, and issue public certificates based on demonstrated judgment.
 
-## What is in the MVP
-- Email sign-in (magic link or code) through Supabase Auth
-- Individuals (personal org), businesses and government bodies; one person can belong to many orgs
-- AI-drafted rubric (optional) with review, editable weights/policies, and an immutable published version
-- Invites by link, locked until a rubric is published
-- Trial loop: flag flawed claims, choose Trust/Verify/Override, explain why
-- Scoring: answer-key detection + decision (deterministic), optional AI-graded reasoning with evidence checks,
-  two passes, and automatic flagging for human review
-- Certificates with public verification page; team dashboard with per-skill averages
-- Postgres row-level security for tenant isolation
+The platform combines deterministic answer-key scoring, optional AI-assisted rubric drafting and reasoning grading, team reporting, and optional camera and screen-share proctoring.
 
-## Not in the MVP (on purpose)
-- Consultant marketplace (see the earlier schema; add after the pilot)
-- Payments (invoice pilot organisations manually first)
-- Email delivery of invites (the admin copies the invite link), phone OTP, admin console
-- Review-queue screen: scores flagged `needs_review` stay on the attempt until you resolve them in the Supabase dashboard
-- A "problem framing" scenario type: that skill is not assessed yet. Passing requires at least 60% of the rubric weight to have been assessed.
+## Highlights
 
-## Setup
-1. Create a Supabase project.
-2. SQL Editor: run `supabase/migrations/0001_init.sql`, `0002_team_invites.sql`, `0003_survey_deadlines.sql`, `0004_proctoring.sql`, `0005_invite_email.sql` in order, then `supabase/seed.sql`
-   (or use the Supabase CLI: `supabase db push`).
-3. Authentication > URL Configuration: set Site URL and add `http://localhost:3000/auth/callback`
-   (and your production URL) to the redirect URLs.
-4. Authentication > Email Templates > Magic Link: include `{{ .Token }}` in the body so people can type a code
-   when the link opens on a different device.
-5. `cp .env.example .env.local` and fill in Supabase and AI settings. For the default Gemma setup, set `GEMINI_API_KEY`, `GEMINI_MODEL`, and optionally `AI_PROVIDER=gemini`. To switch to Anthropic, set `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, and `AI_PROVIDER=anthropic`. Restart the app after changing providers.
-6. `npm install && npm run dev`, then open http://localhost:3000.
+- Organisation onboarding for personal, business, and government accounts
+- Multiple organisation memberships and role-based access
+- AI-assisted or template-based rubric creation
+- Editable, immutable, versioned rubric publications
+- Invite-based learner surveys with deadlines and optional proctoring
+- Scenario flagging and Trust / Verify / Override decisions
+- Deterministic scoring with optional AI reasoning evaluation
+- Pass criteria, rubric coverage, skill scores, tiers, and certificates
+- Public certificate verification
+- Team dashboards and locked-session review workflows
+- Supabase Row Level Security and server-role scoring operations
+- Configurable Gemini/Gemma or Anthropic AI providers
 
-## First run
-Sign in > onboarding > describe your work > review the rubric > publish > take a trial.
-Then create a second account in another browser to test invites.
+## Technology
 
-## How tenant isolation works
-- Reads and rubric writes use the signed-in user's session, so Postgres RLS applies (policies key on `auth.uid()` and `memberships`).
-- Scoring, attempts, responses and certificates are written server-side with the service-role key, after ownership checks in code.
-  Learners cannot write or alter scores.
-- `scenarios` has RLS enabled with no policies, so the answer key is never readable by clients. The server serves scenarios without it.
-- Never expose `SUPABASE_SERVICE_ROLE_KEY` to the browser.
+- Next.js 15 App Router
+- React 19
+- TypeScript
+- Tailwind CSS
+- Supabase Auth, Postgres, Storage, and Row Level Security
+- Google AI Studio / Gemini API
+- Anthropic Messages API
+- MediaPipe Tasks Vision
+- Nodemailer
+- Zod
 
-## Before you trust it with real data
-- Isolation tests: with two accounts in two organisations, confirm each can read none of the other's rubrics, attempts, responses or certificates.
-- Calibrate the grader: have 2-3 people score ~50 sample responses and compare with the AI before relying on reasoning scores.
-- Have a domain expert review every scenario in `seed.sql`; they are samples.
-- Finalising an attempt runs the AI grader inside the request. On serverless hosts with short time limits, move it to a background job.
-- Employee results are personal data: decide who may see individual scores, retention, and consent, and check Uganda's Data Protection and Privacy Act obligations with a lawyer.
+## How It Works
 
-## Proctoring (camera + screen recording, auto-lock)
+1. A signed-in administrator creates an organisation and defines its AI-use context.
+2. PearlAI generates a rubric draft or uses the built-in template.
+3. The administrator reviews weights, policies, pass marks, and escalation rules.
+4. A published rubric version becomes the frozen standard for learner assessments.
+5. Team members receive an invite and complete scenarios against that rubric.
+6. Responses are scored deterministically and may also receive AI-assisted reasoning grades.
+7. Passing assessments can produce an expiring certificate with a public verification ID.
 
-Invites to team members have a "Require camera and screen recording" option (on by default). Those learners must:
-accept a consent screen, turn on the camera, and share their ENTIRE screen before the survey appears.
-The session is recorded in 20-second chunks to a private Supabase Storage bucket (`proctoring`).
+## Project Structure
 
-A session locks automatically, with a recorded reason, when the learner: switches tab or window, turns off the camera or
-screen share, presses a screenshot shortcut, prints, shows a phone or a second person on camera, or is absent from view
-for several seconds. Managers see locked sessions at the top of the Team page, review the reason, a camera still, the
-recordings and the timeline, then unlock (note required) or end the attempt with a score of 0.
-Answers are accepted by the server only from an unlocked session with a heartbeat in the last 60 seconds.
+```text
+app/                 Next.js routes, server actions, and API endpoints
+components/          Proctoring and recording browser components
+lib/                 AI, scoring, session, email, survey, and Supabase helpers
+public/              Browser-served runtime assets
+scripts/             Build and asset preparation scripts
+supabase/migrations  Database schema and Row Level Security migrations
+supabase/seed.sql    Example scenarios and seed data
+```
 
-### What this can and cannot do (be honest with customers)
-- Browser proctoring is a deterrent and evidence trail, not security. A determined person can use a second device,
-  a phone filming the screen from outside the webcam's view, a capture card, or a virtual machine.
-- Screenshots cannot be detected reliably by any website. Only common keyboard shortcuts and the focus change that
-  snipping tools cause are caught. Phone-screenshots or external cameras are not detected.
-- Phone and extra-person detection looks only at what the webcam sees and will have false positives and misses.
-  It runs on the learner's device with a small model (downloaded from Google's model storage). Calibrate on real
-  sessions before relying on it, and always have a human review before penalising anyone.
-- Needs a laptop or desktop with Chrome, Edge or Firefox over HTTPS (localhost works for testing).
-  Phones and most mobile browsers cannot share a screen, so those learners cannot take a proctored survey.
-- Tab-switch locking is strict by design. Notifications, alt-tab, or a system pop-up that steals focus will lock the session.
+## Local Setup
 
-### Privacy and legal
-Recording employees' cameras and screens is intrusive personal data. Before real use: get legal advice on
-Uganda's Data Protection and Privacy Act (purpose, necessity, consent given freely where there is a power imbalance,
-retention, access, registration), tell people in plain language what is recorded, offer an alternative for people
-without a suitable device or with accessibility needs, and keep retention short.
-`PROCTOR_RETENTION_DAYS` (default 30) controls deletion. `vercel.json` schedules a daily purge job
-(`/api/cron/purge-proctoring`, protected by `CRON_SECRET`); if you host elsewhere, schedule a daily GET to it with
-`Authorization: Bearer <CRON_SECRET>`. Set `PROCTORING_ENABLED=false` to switch the whole feature off.
+### Prerequisites
 
-### Not tested here
-The camera, screen-share, recording and detection code runs in a real browser and could not be exercised in the build
-environment. It type-checks and builds, and the server rules and shortcut detection were unit-tested, but run a full
-session on a laptop (and trigger each lock) before piloting.
+- Node.js 20 or newer
+- npm
+- A Supabase project
+- Optional Gemini/Gemma or Anthropic API credentials
+- Optional SMTP credentials for invite emails
 
-## Email (invites and sign-in codes)
+### 1. Install dependencies
 
-Two different things send email, and both must work for a learner to get in:
+```bash
+npm install
+```
 
-1. **Survey invites** are sent by this app through the SMTP settings in `.env.local` (`SMTP_*`, `EMAIL_FROM`).
-   Use "Send a test email to me" on the Team page to check them. Each invite shows when it was emailed or the last error,
-   with a Resend button.
-2. **Sign-in codes and links** are sent by Supabase Auth. Supabase's built-in email service is only meant for testing:
-   it is heavily rate limited and, as far as I know, only delivers to members of your own Supabase project team.
-   In the Supabase dashboard open Authentication, find the email or SMTP settings, and turn on custom SMTP
-   with the same provider and credentials. The exact menu names may have changed, so check Supabase's current docs.
+### 2. Configure environment variables
 
-Invite links use `NEXT_PUBLIC_SITE_URL`. If that is `http://localhost:3000`, the link only works on your own computer.
-Deploy the app (for example on Vercel) or use a tunnel, then set `NEXT_PUBLIC_SITE_URL` to that address.
+Copy the example configuration:
 
-Deliverability: emails from a free Gmail address or an unverified domain often land in spam. For real use, verify your own
-domain with a transactional provider (SPF and DKIM) and send from an address on it.
+```bash
+cp .env.example .env.local
+```
+
+Set the Supabase project URL and keys:
+
+```env
+SUPABASE_URL=https://YOUR-PROJECT.supabase.co
+SUPABASE_PUBLISHABLE_KEY=your-publishable-key
+SUPABASE_SECRET_KEY=your-server-secret-key
+```
+
+The application also supports the legacy environment names:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://YOUR-PROJECT.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+```
+
+Keep server and service-role secrets out of browser code and source control.
+
+### 3. Apply the database migrations
+
+Run the migrations in numeric order, followed by the seed file:
+
+```text
+supabase/migrations/0001_init.sql
+supabase/migrations/0002_team_invites.sql
+supabase/migrations/0003_survey_deadlines.sql
+supabase/migrations/0004_proctoring.sql
+supabase/migrations/0005_invite_email.sql
+supabase/seed.sql
+```
+
+They can be run in the Supabase SQL Editor or by your normal Supabase migration workflow.
+
+### 4. Configure authentication
+
+In the Supabase Authentication settings:
+
+- Set the Site URL to `http://localhost:3000` for local development.
+- Add `http://localhost:3000/auth/callback` to allowed redirect URLs.
+- Configure custom SMTP for dependable sign-in email delivery outside testing environments.
+
+### 5. Start the application
+
+```bash
+npm run dev
+```
+
+Open `http://localhost:3000`.
+
+## Environment Configuration
+
+```env
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+
+GEMINI_API_KEY=
+GEMINI_MODEL=gemma-3-27b-it
+AI_PROVIDER=gemini
+AI_MODEL=gemma-3-27b-it
+GRADER_PASSES=2
+
+ANTHROPIC_API_KEY=
+ANTHROPIC_MODEL=claude-sonnet-4-5
+
+SCENARIOS_PER_ATTEMPT=5
+PROCTORING_ENABLED=true
+PROCTOR_RETENTION_DAYS=30
+CRON_SECRET=
+
+SMTP_HOST=
+SMTP_PORT=587
+SMTP_USER=
+SMTP_PASS=
+EMAIL_FROM="PearlAI <noreply@yourdomain.com>"
+```
+
+`AI_PROVIDER` accepts `gemini`, `gemma`, or `anthropic`. Gemini/Gemma is the default provider. Leaving provider credentials absent activates the template-based fallback and leaves written reasoning ungraded.
+
+## Available Commands
+
+```bash
+npm run dev        # Start the development server
+npm run typecheck  # Run TypeScript validation
+npm run build      # Create a production build
+npm run check      # Run typecheck and production build
+npm run start      # Start a built application
+```
+
+## Database and Security Model
+
+Postgres Row Level Security protects organisation resources based on authenticated memberships and roles. The application uses the signed-in Supabase client for tenant-scoped reads and rubric operations.
+
+Server-side service credentials are used only for controlled operations such as:
+
+- Starting and finalising attempts
+- Reading protected scenario answer keys
+- Writing response scores
+- Issuing certificates
+- Managing proctoring uploads and events
+- Running retention cleanup
+
+Server-side caller ownership and organisation membership checks remain required for operations using the service-role client.
+
+Before production use:
+
+- Test isolation between independent organisations and roles
+- Add operational monitoring and alerting
+- Establish backup and disaster recovery procedures
+- Review Supabase policies and service-key usage
+- Apply appropriate data retention and deletion controls
+
+## AI Providers
+
+The AI integration is isolated behind a shared provider interface. Provider selection is environment-based, so switching from Gemini/Gemma to Anthropic should require configuration changes rather than application changes.
+
+The current provider can be checked from the Rubric page. When AI is unavailable or cannot produce a valid structured response, rubric creation falls back to the built-in template.
+
+AI grading should be calibrated and treated as decision support. It is not a substitute for human review in high-impact or high-risk decisions.
+
+## Proctoring
+
+PearlAI includes an optional browser proctoring experience with:
+
+- Camera and full-screen sharing consent
+- Recorded 20-second screen and camera chunks
+- Heartbeat and session-lock validation
+- Tab visibility, camera, sharing, shortcut, and detector incident handling
+- Manager review of reasons, recordings, events, and camera evidence
+- Unlock notes or attempt termination by authorised staff
+
+Browser proctoring is a deterrent and evidence-gathering feature, not an absolute identity or anti-cheating guarantee. Phone recording, virtual machines, external capture devices, and false positives or missed detections remain possible.
+
+For real employee use, provide:
+
+- Informed and freely given consent where applicable
+- A suitable alternative for unsupported devices or accessibility needs
+- Clear retention and deletion policies
+- Human review before adverse decisions
+- Appropriate legal and privacy advice
+
+The daily retention job is available at `/api/cron/purge-proctoring` and is protected by `CRON_SECRET`. Vercel cron scheduling is defined in `vercel.json`.
+
+## Deployment
+
+PearlAI can be deployed to Vercel or another Node.js hosting platform that supports Next.js.
+
+For Vercel:
+
+1. Import this repository.
+2. Select the Node.js runtime and framework preset for Next.js.
+3. Configure all required environment variables in the Vercel project settings.
+4. Set `NEXT_PUBLIC_SITE_URL` to the deployed URL.
+5. Add the deployed authentication callback URL to Supabase.
+6. Configure `CRON_SECRET` and the cron schedule.
+7. Run migrations before accepting production traffic.
+
+AI-assisted attempt finalisation currently occurs during the submission request. For high scenario volumes or slow providers, move grading to a queue or background job on serverless infrastructure.
+
+## Email
+
+Two independent email systems are used:
+
+- **Survey invitations:** sent by the application using SMTP settings
+- **Sign-in links and codes:** sent by Supabase Auth
+
+Both require correct configuration for learners to receive an end-to-end invite. Supabase and SMTP providers may enforce rate limits or require domain verification for reliable delivery.
+
+## Production Notes
+
+Before pilot or production use:
+
+- Domain-expert review all assessment scenarios
+- Calibrate AI grading against multiple human reviewers
+- Test organisation, membership, attempt, response, and certificate isolation
+- Test camera, screen sharing, uploads, locking, unlocking, and retention in supported browsers
+- Define employee privacy, consent, access, and recording-retention procedures
+- Configure monitoring for AI provider failures, SMTP failures, and cron jobs
+- Securely rotate any credential that has previously been exposed
+
+## License
+
+License terms should be added before public distribution or commercial use.
