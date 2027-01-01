@@ -9,6 +9,7 @@ export default async function Login({ searchParams }: Props) {
   const messages: Record<string, string> = {
     signup: "Enter your name, a valid email, and a password of at least 8 characters.",
     "account-exists": "An account already exists for this email. Sign in instead.",
+    "rate-limit": "Too many confirmation emails were requested. Wait a few minutes, check spam, or configure custom SMTP.",
     signin: "Enter your email and password.",
     "invalid-credentials": "Email or password is incorrect.",
     "confirm-email": "Confirm your email address before signing in. Open the confirmation link in your inbox.",

@@ -11,6 +11,7 @@ export async function POST(request: NextRequest) {
   const next = safeNext(String(form.get("next") ?? "/app"));
 
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || password.length < 8 || !name) {
+    console.warn("Signup validation failed", { emailValid: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email), passwordLengthValid: password.length >= 8, nameValid: Boolean(name) });
     return NextResponse.redirect(new URL(`/login?mode=signup&error=signup&next=${encodeURIComponent(next)}`, request.url));
   }
 
@@ -31,7 +32,12 @@ export async function POST(request: NextRequest) {
   });
 
   if (error) {
-    const message = /already|registered|exists/i.test(error.message) ? "account-exists" : "signup";
+    console.error("Supabase signup failed", { status: error.status, code: error.code, message: error.message });
+    const message = /rate|limit/i.test(error.message)
+      ? "rate-limit"
+      : /already|registered|exists/i.test(error.message)
+        ? "account-exists"
+        : "signup";
     return NextResponse.redirect(new URL(`/login?mode=signup&error=${message}&next=${encodeURIComponent(next)}`, request.url));
   }
 
