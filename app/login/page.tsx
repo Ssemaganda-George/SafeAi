@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { signIn, signUp } from "./actions";
 
 type Props = { searchParams: Promise<{ mode?: string; confirmed?: string; email?: string; error?: string; next?: string }> };
 
@@ -30,7 +29,7 @@ export default async function Login({ searchParams }: Props) {
         {error && <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{messages[error] ?? "Something went wrong. Please try again."}</p>}
 
         {isSignup ? (
-          <form action={signUp} className="mt-5 space-y-4">
+          <form action="/api/auth/signup" method="post" className="mt-5 space-y-4">
             <input type="hidden" name="next" value={next} />
             <div>
               <label htmlFor="signup-name" className="label">Name</label>
@@ -48,7 +47,7 @@ export default async function Login({ searchParams }: Props) {
             <button className="btn w-full">Create account</button>
           </form>
         ) : (
-          <form action={signIn} className="mt-5 space-y-4">
+          <form action="/api/auth/signin" method="post" className="mt-5 space-y-4">
             <input type="hidden" name="next" value={next} />
             <div>
               <label htmlFor="signin-email" className="label">Email</label>
