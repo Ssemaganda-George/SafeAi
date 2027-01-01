@@ -118,6 +118,7 @@ In the Supabase Authentication settings:
 - Set the Site URL to `http://localhost:3000` for local development.
 - Add `http://localhost:3000/auth/callback` to allowed redirect URLs.
 - Configure custom SMTP for dependable sign-in email delivery outside testing environments.
+- Enable email/password authentication and require email confirmation in Supabase Authentication settings.
 
 ### 5. Start the application
 
@@ -240,7 +241,7 @@ AI-assisted attempt finalisation currently occurs during the submission request.
 Two independent email systems are used:
 
 - **Survey invitations:** sent by the application using SMTP settings
-- **Sign-in links and codes:** sent by Supabase Auth
+- **Account confirmation:** sent by Supabase Auth after email/password signup
 
 Both require correct configuration for learners to receive an end-to-end invite. Supabase and SMTP providers may enforce rate limits or require domain verification for reliable delivery.
 
