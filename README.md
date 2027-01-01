@@ -106,6 +106,7 @@ supabase/migrations/0002_team_invites.sql
 supabase/migrations/0003_survey_deadlines.sql
 supabase/migrations/0004_proctoring.sql
 supabase/migrations/0005_invite_email.sql
+supabase/migrations/0006_profiles_backfill.sql
 supabase/seed.sql
 ```
 

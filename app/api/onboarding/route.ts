@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export async function POST(request: NextRequest) {
@@ -18,10 +19,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.redirect(new URL("/login?next=/onboarding", request.url));
   }
 
-  const profileUpdate = await supabase.from("profiles").update({ name }).eq("id", auth.user.id);
-  if (profileUpdate.error) {
-    console.error("Profile update failed", profileUpdate.error.message);
-    return NextResponse.redirect(new URL("/onboarding?error=profile", request.url));
+  // Create or repair the profile row for users added directly in Supabase.
+  try {
+    const admin = createAdminClient();
+    const profile = await admin.from("profiles").upsert(
+      { id: auth.user.id, email: auth.user.email ?? null, name },
+      { onConflict: "id" }
+    );
+    if (profile.error) {
+      console.error("Profile upsert failed", profile.error.message);
+    }
+  } catch (error) {
+    console.error("Profile repair unavailable", error instanceof Error ? error.message : "unknown error");
   }
 
   const displayName = kind === "personal" ? `${name} (personal)` : organisationName;
